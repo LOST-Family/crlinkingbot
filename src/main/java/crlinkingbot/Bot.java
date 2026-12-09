@@ -5,7 +5,6 @@ import java.io.IOException;
 import javax.security.auth.login.LoginException;
 
 import crlinkingbot.api.QueueAPIServer;
-import crlinkingbot.listeners.LinkCommand;
 import crlinkingbot.listeners.LinkDirectlyCommand;
 import crlinkingbot.listeners.PhishTrap;
 import crlinkingbot.listeners.RemoveCommand;
@@ -54,24 +53,20 @@ public class Bot {
 			JDA jda = JDABuilder.createDefault(botToken)
 					.enableIntents(GatewayIntent.GUILD_MESSAGES, GatewayIntent.MESSAGE_CONTENT,
 							GatewayIntent.GUILD_MESSAGE_REACTIONS, GatewayIntent.GUILD_MEMBERS)
-					.addEventListeners(new LinkCommand(requestQueue), new LinkDirectlyCommand(), new RemoveCommand(),
+					.addEventListeners(new LinkDirectlyCommand(), new RemoveCommand(),
 							new RestartCommand(), new PhishTrap()).build();
 
 			jda.awaitReady();
 
-			// Register slash commands to specific guild
+			// Register slash commands to specific guild.
+			// /link (Screenshot-Verlinkung über den Queue Worker) ist seit 09.12.2026 entfernt:
+			// den Worker fragt seit dem Umzug niemand mehr ab (Jonas: „das System ist veraltet“).
+			// updateCommands() ersetzt die ganze Liste, der alte Eintrag verschwindet beim Start.
 			String guildId = "1108449987827876022";
 			var guild = jda.getGuildById(guildId);
 			if (guild != null) {
 				System.out.println("Registering slash commands for guild: " + guild.getName() + " (" + guildId + ")");
 				guild.updateCommands().addCommands(
-						Commands.slash("link", "Link einen Clash Royale Account über eine Nachricht mit Screenshots")
-								.addOption(OptionType.STRING, "message_link",
-										"Link zur Nachricht mit den CR Screenshots",
-										true)
-								.addOptions(
-										new OptionData(OptionType.STRING, "noping", "Ping abschalten").addChoice("true",
-												"true")),
 						Commands.slash("linkdirectly", "Direktes Verlinken eines Discord-Users zu einem Player-Tag")
 								.addOption(OptionType.USER, "user", "Der zu verlinkende Discord-User", true)
 								.addOption(OptionType.STRING, "tag", "Der Clash Royale Player-Tag (z.B. #ABC123)", true)
