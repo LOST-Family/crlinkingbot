@@ -65,7 +65,7 @@ public class LinkDirectlyCommand extends ListenerAdapter {
 
             // Call lostcrmanager API
             String userId = targetUser.getId();
-            playerTag = playerTag.trim();
+            playerTag = LinkAntwort.normalisiereTag(playerTag);
             JSONObject linkResult = LostCRManagerClient.linkPlayer(playerTag, userId);
 
             if (linkResult.getBoolean("success")) {

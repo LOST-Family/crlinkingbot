@@ -54,4 +54,15 @@ public final class LinkAntwort {
 		final String tag = data != null ? data.optString("tag", null) : null;
 		return tag != null && !tag.isBlank() ? tag : eingegebenerTag;
 	}
+
+	/**
+	 * Bringt einen eingegebenen Spieler-Tag in die Form der Clash-Royale-API: ohne
+	 * Leerzeichen, groß, mit #, O als 0 (CR-Tags kennen kein O). Der CR-Manager
+	 * ersetzte O erst und schrieb danach groß – ein klein getipptes „o“ blieb
+	 * dort ein „O“, und der Spieler galt als nicht gefunden.
+	 */
+	public static String normalisiereTag(String eingabe) {
+		String tag = eingabe.replaceAll("\\s+", "").toUpperCase(java.util.Locale.ROOT).replace('O', '0');
+		return tag.startsWith("#") ? tag : "#" + tag;
+	}
 }
