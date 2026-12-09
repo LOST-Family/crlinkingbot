@@ -67,4 +67,30 @@ class LostCRManagerClientTest {
 		assertTrue(r.getBoolean("success"));
 		assertEquals(0, r.getJSONObject("data").getJSONArray("players").length());
 	}
+
+	@Test
+	void suchePasstInDieDreiSekundenDerAutovervollstaendigung() throws Exception {
+		// Ein hängender CR-Manager nimmt die Verbindung an, antwortet aber nicht.
+		server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		server.createContext("/", ex -> {
+			try {
+				Thread.sleep(10_000);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+			ex.close();
+		});
+		server.setExecutor(java.util.concurrent.Executors.newCachedThreadPool(r -> {
+			Thread t = new Thread(r);
+			t.setDaemon(true);
+			return t;
+		}));
+		server.start();
+		final long start = System.nanoTime();
+		final JSONObject r = LostCRManagerClient
+				.searchLinkedPlayers("http://127.0.0.1:" + server.getAddress().getPort(), "x", "abc");
+		final long ms = (System.nanoTime() - start) / 1_000_000;
+		assertFalse(r.getBoolean("success"));
+		assertTrue(ms < 2800, "Suche brauchte " + ms + " ms, Discord wartet nur 3 s");
+	}
 }

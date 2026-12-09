@@ -103,8 +103,10 @@ public class LostCRManagerClient {
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
             connection.setRequestMethod("GET");
             connection.setRequestProperty("Authorization", "Bearer " + secret);
-            connection.setConnectTimeout(5000);
-            connection.setReadTimeout(5000);
+            // Discord verwirft eine Autovervollständigung nach 3 s; länger warten hilft
+            // niemandem (CR-Manager liegt auf derselben Maschine).
+            connection.setConnectTimeout(1000);
+            connection.setReadTimeout(1500);
 
             int responseCode = connection.getResponseCode();
             StringBuilder response = new StringBuilder(antwortLesen(connection, responseCode));

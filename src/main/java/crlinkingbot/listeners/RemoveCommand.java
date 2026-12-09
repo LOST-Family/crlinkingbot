@@ -111,26 +111,31 @@ public class RemoveCommand extends ListenerAdapter {
 
         String query = event.getFocusedOption().getValue();
 
-        JSONObject searchResult = LostCRManagerClient.searchLinkedPlayers(query);
+        // JDA ruft Listener im Gateway-Lesethread auf (MainWS-ReadThread). Die Suche
+        // fragt per HTTP beim CR-Manager; hängt der, stünden sonst bei jedem
+        // Tastendruck alle Ereignisse des Bots still, auch die Phishing-Falle.
+        Hintergrund.starte("RemoveAutocomplete-" + event.getUser().getId(), () -> {
+            JSONObject searchResult = LostCRManagerClient.searchLinkedPlayers(query);
 
-        List<Choice> choices = new ArrayList<>();
-        if (searchResult.getBoolean("success")) {
-            JSONObject data = searchResult.optJSONObject("data");
-            if (data != null && data.has("players")) {
-                JSONArray players = data.getJSONArray("players");
-                for (int i = 0; i < players.length() && choices.size() < 25; i++) {
-                    JSONObject player = players.getJSONObject(i);
-                    String tag = player.getString("tag");
-                    String display = player.optString("display", tag);
-                    // Discord choice value max 100 chars, display max 100 chars
-                    if (display.length() > 100) {
-                        display = display.substring(0, 100);
+            List<Choice> choices = new ArrayList<>();
+            if (searchResult.getBoolean("success")) {
+                JSONObject data = searchResult.optJSONObject("data");
+                if (data != null && data.has("players")) {
+                    JSONArray players = data.getJSONArray("players");
+                    for (int i = 0; i < players.length() && choices.size() < 25; i++) {
+                        JSONObject player = players.getJSONObject(i);
+                        String tag = player.getString("tag");
+                        String display = player.optString("display", tag);
+                        // Discord choice value max 100 chars, display max 100 chars
+                        if (display.length() > 100) {
+                            display = display.substring(0, 100);
+                        }
+                        choices.add(new Choice(display, tag));
                     }
-                    choices.add(new Choice(display, tag));
                 }
             }
-        }
 
-        event.replyChoices(choices).queue();
+            event.replyChoices(choices).queue();
+        }, fehler -> event.replyChoices(new ArrayList<Choice>()).queue());
     }
 }
