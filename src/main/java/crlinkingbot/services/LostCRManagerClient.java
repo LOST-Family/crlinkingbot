@@ -53,18 +53,7 @@ public class LostCRManagerClient {
             int responseCode = connection.getResponseCode();
             System.out.println("API response code: " + responseCode);
             
-            StringBuilder response = new StringBuilder();
-            try (BufferedReader br = new BufferedReader(
-                    new InputStreamReader(
-                            responseCode >= 200 && responseCode < 300 
-                                    ? connection.getInputStream() 
-                                    : connection.getErrorStream(),
-                            StandardCharsets.UTF_8))) {
-                String responseLine;
-                while ((responseLine = br.readLine()) != null) {
-                    response.append(responseLine.trim());
-                }
-            }
+            StringBuilder response = new StringBuilder(antwortLesen(connection, responseCode));
             
             String responseBody = response.toString();
             System.out.println("API response body: " + responseBody);
@@ -101,30 +90,24 @@ public class LostCRManagerClient {
      * @return JSONObject with a "players" array or error info
      */
     public static JSONObject searchLinkedPlayers(String query) {
+        return searchLinkedPlayers(Bot.getLostCRManagerUrl(), Bot.getLostCRManagerSecret(), query);
+    }
+
+    /** Wie {@link #searchLinkedPlayers(String)}, mit Adresse und Geheimnis von außen (für Tests). */
+    static JSONObject searchLinkedPlayers(String baseUrl, String secret, String query) {
         try {
             String encodedQuery = java.net.URLEncoder.encode(query, StandardCharsets.UTF_8);
-            String apiUrl = Bot.getLostCRManagerUrl() + "/api/search-linked?q=" + encodedQuery;
+            String apiUrl = baseUrl + "/api/search-linked?q=" + encodedQuery;
 
             URL url = new URL(apiUrl);
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
             connection.setRequestMethod("GET");
-            connection.setRequestProperty("Authorization", "Bearer " + Bot.getLostCRManagerSecret());
+            connection.setRequestProperty("Authorization", "Bearer " + secret);
             connection.setConnectTimeout(5000);
             connection.setReadTimeout(5000);
 
             int responseCode = connection.getResponseCode();
-            StringBuilder response = new StringBuilder();
-            try (BufferedReader br = new BufferedReader(
-                    new InputStreamReader(
-                            responseCode >= 200 && responseCode < 300
-                                    ? connection.getInputStream()
-                                    : connection.getErrorStream(),
-                            StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    response.append(line.trim());
-                }
-            }
+            StringBuilder response = new StringBuilder(antwortLesen(connection, responseCode));
 
             JSONObject result = new JSONObject();
             result.put("statusCode", responseCode);
@@ -181,18 +164,7 @@ public class LostCRManagerClient {
             }
 
             int responseCode = connection.getResponseCode();
-            StringBuilder response = new StringBuilder();
-            try (BufferedReader br = new BufferedReader(
-                    new InputStreamReader(
-                            responseCode >= 200 && responseCode < 300
-                                    ? connection.getInputStream()
-                                    : connection.getErrorStream(),
-                            StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    response.append(line.trim());
-                }
-            }
+            StringBuilder response = new StringBuilder(antwortLesen(connection, responseCode));
 
             System.out.println("Restart API response (" + responseCode + "): " + response);
 
@@ -246,18 +218,7 @@ public class LostCRManagerClient {
             }
 
             int responseCode = connection.getResponseCode();
-            StringBuilder response = new StringBuilder();
-            try (BufferedReader br = new BufferedReader(
-                    new InputStreamReader(
-                            responseCode >= 200 && responseCode < 300
-                                    ? connection.getInputStream()
-                                    : connection.getErrorStream(),
-                            StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    response.append(line.trim());
-                }
-            }
+            StringBuilder response = new StringBuilder(antwortLesen(connection, responseCode));
 
             JSONObject result = new JSONObject();
             result.put("statusCode", responseCode);
@@ -278,5 +239,26 @@ public class LostCRManagerClient {
             errorResult.put("error", e.getMessage());
             return errorResult;
         }
+    }
+
+    /**
+     * Liest den Body einer Antwort. Bei Fehlerstatus ohne Body ist
+     * getErrorStream() null; new InputStreamReader(null) warf dann eine NPE, der
+     * Statuscode ging verloren und der Aufrufer hielt die Gegenseite für tot.
+     */
+    static String antwortLesen(HttpURLConnection connection, int responseCode) throws java.io.IOException {
+        java.io.InputStream strom = responseCode >= 200 && responseCode < 300 ? connection.getInputStream()
+                : connection.getErrorStream();
+        if (strom == null) {
+            return "";
+        }
+        StringBuilder antwort = new StringBuilder();
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(strom, StandardCharsets.UTF_8))) {
+            String zeile;
+            while ((zeile = br.readLine()) != null) {
+                antwort.append(zeile.trim());
+            }
+        }
+        return antwort.toString();
     }
 }
