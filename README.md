@@ -1,5 +1,7 @@
 # CR Linking Bot
 
+> **Stand 09.12.2026:** `/link` (Screenshot-Verlinkung über den Queue Worker) ist entfernt – das System ist veraltet. Übrig sind `/linkdirectly`, `/remove`, `/restartcrmanager` und die Phishing-Falle. Die Abschnitte zu `/link` und zur Warteschlange unten beschreiben den alten Stand.
+
 A Discord bot that extracts Clash Royale player tags from images via a slash command and links them to Discord users via the lostcrmanager REST API.
 
 ## Features
