@@ -2,6 +2,7 @@ package crlinkingbot.listeners;
 
 import crlinkingbot.services.LostCRManagerClient;
 import crlinkingbot.util.LinkAntwort;
+import crlinkingbot.util.Hintergrund;
 import crlinkingbot.util.MessageUtil;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Role;
@@ -30,8 +31,8 @@ public class LinkDirectlyCommand extends ListenerAdapter {
 
         event.deferReply().queue();
 
-        new Thread(() -> {
-            String title = "Account Direkt-Verlinkung";
+        String title = "Account Direkt-Verlinkung";
+        Hintergrund.starte("LinkDirectlyCommand-" + event.getUser().getId(), () -> {
 
             // Check if user has required role
             Member executingMember = event.getMember();
@@ -95,11 +96,18 @@ public class LinkDirectlyCommand extends ListenerAdapter {
                         + "\r\n" + "Bleib aktiv und viel Erfolg beim Pushen!\r\n" + "LG die CR-Vize"
                         : "Verlinkung eingereicht.";
 
-                channel.sendMessage(successMessage).queue(msg -> {
-                    if (!ping) {
-                        msg.delete().queueAfter(10, java.util.concurrent.TimeUnit.SECONDS);
-                    }
-                });
+                // Die Verknüpfung steht schon und ist bestätigt. Scheitert nur der Gruß
+                // (etwa fehlendes Schreibrecht im Kanal), darf das nicht als Fehler
+                // über die Erfolgsmeldung geschrieben werden.
+                try {
+                    channel.sendMessage(successMessage).queue(msg -> {
+                        if (!ping) {
+                            msg.delete().queueAfter(10, java.util.concurrent.TimeUnit.SECONDS);
+                        }
+                    }, fehler -> System.out.println("linkdirectly: Gruß an " + userId + " nicht gesendet - " + fehler));
+                } catch (RuntimeException fehler) {
+                    System.out.println("linkdirectly: Gruß an " + userId + " nicht gesendet - " + fehler);
+                }
 
             } else {
                 String errorMsg = "Es gab einen Fehler beim Verknüpfen des Accounts.";
@@ -111,6 +119,7 @@ public class LinkDirectlyCommand extends ListenerAdapter {
                         .queue();
             }
 
-        }, "LinkDirectlyCommand-" + event.getUser().getId() + "-" + System.currentTimeMillis()).start();
+        }, fehler -> event.getHook().editOriginalEmbeds(MessageUtil.createErrorEmbed(title,
+                "Interner Fehler, bitte einem Admin melden.\n\n`" + Hintergrund.kurz(fehler) + "`")).queue());
     }
 }

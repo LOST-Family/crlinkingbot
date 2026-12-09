@@ -7,6 +7,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import crlinkingbot.services.LostCRManagerClient;
+import crlinkingbot.util.Hintergrund;
 import crlinkingbot.util.MessageUtil;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Role;
@@ -34,8 +35,8 @@ public class RemoveCommand extends ListenerAdapter {
 
         event.deferReply().queue();
 
-        new Thread(() -> {
-            String title = "CR Account Entfernen";
+        String title = "CR Account Entfernen";
+        Hintergrund.starte("RemoveCommand-" + event.getUser().getId(), () -> {
 
             // Check if user has required role
             Member member = event.getMember();
@@ -93,7 +94,8 @@ public class RemoveCommand extends ListenerAdapter {
                         .queue();
             }
 
-        }, "RemoveCommand-" + event.getUser().getId() + "-" + System.currentTimeMillis()).start();
+        }, fehler -> event.getHook().editOriginalEmbeds(MessageUtil.createErrorEmbed(title,
+                "Interner Fehler, bitte einem Admin melden.\n\n`" + Hintergrund.kurz(fehler) + "`")).queue());
     }
 
     @SuppressWarnings("null")

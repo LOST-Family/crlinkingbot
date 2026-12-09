@@ -4,6 +4,7 @@ import org.json.JSONObject;
 
 import crlinkingbot.Bot;
 import crlinkingbot.services.LostCRManagerClient;
+import crlinkingbot.util.Hintergrund;
 import crlinkingbot.util.MessageUtil;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
@@ -24,8 +25,8 @@ public class RestartCommand extends ListenerAdapter {
 
         event.deferReply().queue();
 
-        new Thread(() -> {
-            String title = "CR Manager Neustart";
+        String title = "CR Manager Neustart";
+        Hintergrund.starte("RestartCommand-" + event.getUser().getId(), () -> {
 
             String manageUrl = Bot.getLostCRManagerManageUrl();
             if (manageUrl == null || manageUrl.isEmpty()) {
@@ -70,6 +71,7 @@ public class RestartCommand extends ListenerAdapter {
             }
             event.getHook().editOriginalEmbeds(MessageUtil.createErrorEmbed(title, errorMsg)).queue();
 
-        }, "RestartCommand-" + event.getUser().getId() + "-" + System.currentTimeMillis()).start();
+        }, fehler -> event.getHook().editOriginalEmbeds(MessageUtil.createErrorEmbed(title,
+                "Interner Fehler, bitte einem Admin melden.\n\n`" + Hintergrund.kurz(fehler) + "`")).queue());
     }
 }
